@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ストレスチェック 結果</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Meiryo", sans-serif;
+      background: #fff5f7;
+      color: #4a3040;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 48px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: #b07090;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: bold;
+      color: #c0607a;
+      line-height: 1.5;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(192, 96, 122, 0.12);
+      padding: 32px 24px;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: 13px;
+      color: #b07090;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+
+    .score-number {
+      font-size: 72px;
+      font-weight: bold;
+      color: #c0607a;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .score-max {
+      font-size: 14px;
+      color: #b07090;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 8px 24px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: bold;
+      margin-bottom: 24px;
+    }
+
+    .badge.normal    { background: #e8f5e9; color: #388e3c; }
+    .badge.mild      { background: #fff8e1; color: #f57c00; }
+    .badge.moderate  { background: #fce4ec; color: #c62828; }
+    .badge.severe    { background: #f3e5f5; color: #6a1b9a; }
+
+    .gauge-wrap {
+      background: #f5e6ea;
+      border-radius: 999px;
+      height: 12px;
+      width: 100%;
+      margin-bottom: 32px;
+      overflow: hidden;
+    }
+
+    .gauge-bar {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 1s ease;
+    }
+
+    .gauge-bar.normal    { background: #66bb6a; }
+    .gauge-bar.mild      { background: #ffa726; }
+    .gauge-bar.moderate  { background: #ef5350; }
+    .gauge-bar.severe    { background: #ab47bc; }
+
+    .message {
+      font-size: 15px;
+      line-height: 1.9;
+      color: #5a3a4a;
+      text-align: left;
+      margin-bottom: 32px;
+    }
+
+    .message strong {
+      color: #c0607a;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px dashed #f0c0cc;
+      margin-bottom: 28px;
+    }
+
+    .cta-box {
+      background: linear-gradient(135deg, #fce4ec, #fff5f7);
+      border: 1.5px solid #f4a0b8;
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: left;
+    }
+
+    .cta-box .cta-label {
+      font-size: 11px;
+      color: #b07090;
+      letter-spacing: 0.1em;
+      margin-bottom: 8px;
+    }
+
+    .cta-box .cta-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #c0607a;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .cta-box .cta-text {
+      font-size: 13px;
+      line-height: 1.8;
+      color: #5a3a4a;
+      margin-bottom: 16px;
+    }
+
+    .cta-box .cta-button {
+      display: block;
+      background: #c0607a;
+      color: #fff;
+      text-decoration: none;
+      text-align: center;
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 0.05em;
+    }
+
+    .cta-box .cta-button:hover {
+      background: #a84f68;
+    }
+
+    footer {
+      margin-top: 32px;
+      font-size: 11px;
+      color: #c0a0aa;
+      text-align: center;
+      line-height: 1.8;
+    }
+
+    .error-card {
+      background: #fff;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(192, 96, 122, 0.12);
+      padding: 40px 24px;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+      color: #b07090;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p>思春期子育て専門保健師 桃木亜子</p>
+  <h1>ストレスチェック 結果</h1>
+</header>
+
+<div id="result-area"></div>
+
+<footer>
+  ※ このチェックは簡易的なスクリーニングです。<br>
+  医療診断の代わりになるものではありません。<br>
+  ご不安な場合は専門家へご相談ください。
+</footer>
+
+<script>
+  // URLパラメータから点数を取得
+  const params = new URLSearchParams(window.location.search);
+  const rawScore = params.get('score');
+  const score = parseInt(rawScore, 10);
+  const area = document.getElementById('result-area');
+
+  // 判定データ
+  const levels = [
+    {
+      min: 0, max: 5,
+      key: 'normal',
+      label: '正常範囲',
+      message: `
+        <strong>今のあなたのストレス度は、正常範囲内です。</strong><br><br>
+        日々の生活の中で、ご自身をうまくケアできている証拠です。<br>
+        ただ、思春期のお子さんとの日々はいつ何が起こるかわかりません。<br>
+        今のうちに自分を整えるスキルを身につけておくと、いざという時にも<br>
+        慌てず対応できます。
+      `
+    },
+    {
+      min: 6, max: 10,
+      key: 'mild',
+      label: '軽度ストレス',
+      message: `
+        <strong>軽度のストレスが見られます。休養を取ることをお勧めします。</strong><br><br>
+        「これくらい大丈夫」と思いがちですが、ストレスは少しずつ積み重なります。<br>
+        今が、ご自身を労わるタイミングです。<br>
+        毎日頑張るあなたが、まず大事にされるべき人だということを<br>
+        忘れないでいてほしいのです。
+      `
+    },
+    {
+      min: 11, max: 20,
+      key: 'moderate',
+      label: '中等度ストレス',
+      message: `
+        <strong>中等度のストレス状態にあります。</strong><br><br>
+        毎日、本当によく頑張っていますね。<br>
+        一人で抱えすぎていませんか？<br><br>
+        専門家への相談をお勧めします。<br>
+        思春期のお子さんへの対応に悩んでいるなら、<br>
+        ひとりで正解を探さなくていい。一緒に考えましょう。
+      `
+    },
+    {
+      min: 21, max: 30,
+      key: 'severe',
+      label: '強ストレス',
+      message: `
+        <strong>強いストレス状態にあります。</strong><br><br>
+        心療内科・精神科への受診をお勧めします。<br><br>
+        あなたが今、それだけ限界に近いところで踏ん張っているということ。<br>
+        決して弱いのではなく、それだけ必死に向き合ってきた証です。<br>
+        どうか、まず自分自身を助けてあげてください。
+      `
+    }
+  ];
+
+  function getLevel(s) {
+    return levels.find(l => s >= l.min && s <= l.max) || null;
+  }
+
+  if (isNaN(score) || score < 0 || score > 30) {
+    area.innerHTML = `
+      <div class="error-card">
+        <p style="font-size:32px;margin-bottom:16px;">💭</p>
+        <p style="font-size:15px;line-height:1.8;">
+          点数が正しく取得できませんでした。<br>
+          アンケートを送信してから、このページをご覧ください。
+        </p>
+      </div>
+    `;
+  } else {
+    const lv = getLevel(score);
+    const pct = Math.round((score / 30) * 100);
+
+    area.innerHTML = `
+      <div class="card">
+        <p class="score-label">あなたの合計点</p>
+        <p class="score-number">${score}</p>
+        <p class="score-max">/ 30点</p>
+
+        <span class="badge ${lv.key}">${lv.label}</span>
+
+        <div class="gauge-wrap">
+          <div class="gauge-bar ${lv.key}" style="width: 0%" id="gauge"></div>
+        </div>
+
+        <p class="message">${lv.message}</p>
+
+        <hr>
+
+        <div class="cta-box">
+          <p class="cta-label">▶ 近日公開予定</p>
+          <p class="cta-title">思春期の子どもを持つ<br>お母さんのためのセルフケア講座</p>
+          <p class="cta-text">
+            子どもが心配で、自分のことは後回しになっていませんか？<br>
+            この講座では、お母さん自身が安定するための<br>
+            エビデンスに基づいたセルフケアを一緒に学びます。
+          </p>
+          <a class="cta-button" href="https://www.karakoko.com" target="_blank">
+            詳しくはこちら →
+          </a>
+        </div>
+      </div>
+    `;
+
+    // ゲージアニメーション
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        document.getElementById('gauge').style.width = pct + '%';
+      }, 100);
+    });
+  }
+</script>
+
+</body>
+</html>
